@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GermanLearn</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="wrapper">
+        <aside class="sidebar">
+            <div class="brand">
+                <span class="brand-icon">DE</span>
+                <div>
+                    <h2>German Learn</h2>
+                    <p>Build your vocabulary</p>
+                </div>
+            </div>
+            <h3 class="section-title">Vocabulary sets</h3>
+            <p id="file-status" class="file-status">Loading sets…</p>
+            <ul id="file-list">
+            </ul>
+        </aside>
+        <div class="main-content">
+            <div class="container">
+                <header class="page-header">
+                    <div>
+                        <p class="eyebrow">Flashcard practice</p>
+                        <h1 class="heading">Study session</h1>
+                    </div>
+                    <div class="timer-box">
+                        <div class="timer" id="timer">00:00:00</div>
+                        <div class="timer-buttons">
+                            <button class="timer-button start" id="start-timer" aria-label="Start timer">Start</button>
+                            <button class="timer-button" id="stop-timer" aria-label="Pause timer">Pause</button>
+                            <button class="timer-button" id="reset-timer" aria-label="Reset timer">Reset</button>
+                        </div>
+                    </div>
+                </header>
+                <div class="score-container">
+                    <div class="score-box">
+                        <div class="score-label">Words</div>
+                        <div class="score" id="total-words">0</div>
+                    </div>
+                    <div class="score-box">
+                        <div class="score-label">Correct</div>
+                        <div class="score" id="correct-count">0</div>
+                    </div>
+                    <div class="score-box">
+                        <div class="score-label">Wrong</div>
+                        <div class="score" id="wrong-count">0</div>
+                    </div>
+                    <div class="score-box">
+                        <div class="score-label">Skipped</div>
+                        <div class="score" id="unanswered-count">0</div>
+                    </div>
+                    <div class="score-box">
+                        <div class="score-label">Accuracy</div>
+                        <div class="percentage" id="right-percentage">0%</div>
+                    </div>
+                </div>
+                <div class="study-filter" aria-label="Choose vocabulary mode">
+                    <div>
+                        <span class="filter-title">Study words</span>
+                        <span id="marked-summary" class="marked-summary">0 marked in this chapter</span>
+                    </div>
+                    <div class="filter-buttons">
+                        <button id="all-words-button" class="filter-button active" type="button">All words</button>
+                        <button id="marked-words-button" class="filter-button" type="button">Marked (0)</button>
+                    </div>
+                </div>
+                <div class="content">
+                    <div id="word-progress" class="word-progress">0 / 0</div>
+                    <button id="mark-button" class="mark-button" type="button" disabled>
+                        <span aria-hidden="true">☆</span> Mark word
+                    </button>
+                    <div class="card-label">Word</div>
+                    <div id="display-area-left-key" class="key-value-pair word-card">Select a vocabulary set</div>
+                    <div class="card-label answer-label">Meaning</div>
+                    <div id="display-area-left-value" class="key-value-pair answer-card">The answer will appear here</div>
+                </div>
+                <div class="button-container">
+                    <button class="button check" id="check-button">Check answer</button>
+                    <div id="assessment-buttons" class="assessment-buttons" hidden>
+                        <button class="button right" id="right-button">Right</button>
+                        <button class="button wrong" id="wrong-button">Wrong</button>
+                    </div>
+                    <button class="button next" id="next-button">Next</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js" defer></script>
+</body>
+</html>

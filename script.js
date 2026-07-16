@@ -1,0 +1,321 @@
+document.addEventListener("DOMContentLoaded", () => {
+    let data = {};
+    let allKeys = [];
+    let keys = [];
+    let activeFile = "";
+    let studyMode = "all";
+    let index = 0;
+    let correctCount = 0;
+    let wrongCount = 0;
+    let unansweredCount = 0;
+    let currentAnswered = false;
+    let timer;
+    let secondsElapsed = 0;
+    let isTimerRunning = false;
+
+    const wordElement = document.getElementById("display-area-left-key");
+    const answerElement = document.getElementById("display-area-left-value");
+    const progressElement = document.getElementById("word-progress");
+    const checkButton = document.getElementById("check-button");
+    const rightButton = document.getElementById("right-button");
+    const wrongButton = document.getElementById("wrong-button");
+    const nextButton = document.getElementById("next-button");
+    const assessmentButtons = document.getElementById("assessment-buttons");
+    const fileList = document.getElementById("file-list");
+    const fileStatus = document.getElementById("file-status");
+    const markButton = document.getElementById("mark-button");
+    const allWordsButton = document.getElementById("all-words-button");
+    const markedWordsButton = document.getElementById("marked-words-button");
+    const markedSummary = document.getElementById("marked-summary");
+    const MARKS_STORAGE_KEY = "germanLearnMarkedWords";
+    const vocabularyFiles = [
+        "A1 Chapter 01.js",
+        "A1 Chapter 02.js",
+        "A1 Chapter 03.js",
+        "A1 Chapter 04.js",
+        "A1 Chapter 05.js",
+        "A1 Chapter 06.js",
+        "A1 Chapter 07.js",
+        "A1 Chapter 08.js",
+        "A1 Chapter 09.js",
+        "A1 Chapter 10.js",
+        "A1 Chapter 11.js",
+        "A2 Chapter 01.js",
+        "A2 Chapter 02.js",
+        "A2 Chapter 03.js",
+        "A2 Chapter 04.js",
+        "A2 Chapter 05.js",
+        "A2 Chapter 06.js",
+        "A2 Chapter 07.js",
+        "A2 Chapter 08.js",
+        "A2 Chapter 09.js",
+        "A2 Chapter 10.js",
+        "A2 Chapter 11.js",
+        "B1 Chapter 01.js",
+        "B1 Chapter 02.js",
+        "B1 Chapter 03.js",
+        "B1 Chapter 04.js",
+        "B1 Chapter 05.js",
+        "B1 Chapter 06.js",
+        "B1 Chapter 07.js",
+        "B1 Chapter 08.js",
+        "Article 101.js",
+        "Article 102.js",
+        "Article 103.js",
+        "Article 104.js"
+    ];
+
+    function setAssessmentVisibility(visible) {
+        assessmentButtons.hidden = !visible;
+        checkButton.hidden = visible;
+    }
+
+    function readAllMarks() {
+        try {
+            return JSON.parse(localStorage.getItem(MARKS_STORAGE_KEY)) || {};
+        } catch {
+            return {};
+        }
+    }
+
+    function getMarkedWords() {
+        if (!activeFile) return [];
+        const marks = readAllMarks()[activeFile];
+        return Array.isArray(marks) ? marks : [];
+    }
+
+    function saveMarkedWords(words) {
+        const allMarks = readAllMarks();
+        allMarks[activeFile] = words;
+        localStorage.setItem(MARKS_STORAGE_KEY, JSON.stringify(allMarks));
+    }
+
+    function updateMarkedUI() {
+        const markedWords = getMarkedWords();
+        const currentWord = keys[index];
+        const isMarked = Boolean(currentWord && markedWords.includes(currentWord));
+
+        markedWordsButton.textContent = `Marked (${markedWords.length})`;
+        markedSummary.textContent = `${markedWords.length} marked in this chapter`;
+        allWordsButton.classList.toggle("active", studyMode === "all");
+        markedWordsButton.classList.toggle("active", studyMode === "marked");
+        markButton.disabled = !currentWord;
+        markButton.classList.toggle("marked", isMarked);
+        markButton.innerHTML = isMarked
+            ? '<span aria-hidden="true">★</span> Unmark word'
+            : '<span aria-hidden="true">☆</span> Mark word';
+    }
+
+    function resetEvaluation() {
+        index = 0;
+        correctCount = 0;
+        wrongCount = 0;
+        unansweredCount = 0;
+        currentAnswered = false;
+        rightButton.disabled = false;
+        wrongButton.disabled = false;
+        updateScore();
+    }
+
+    function applyStudyMode(mode) {
+        studyMode = mode;
+        keys = mode === "marked"
+            ? allKeys.filter((word) => getMarkedWords().includes(word))
+            : [...allKeys];
+        resetEvaluation();
+        updateDisplay();
+        updateMarkedUI();
+    }
+
+    function updateDisplay() {
+        if (!keys.length) {
+            wordElement.textContent = studyMode === "marked"
+                ? "No marked words in this chapter"
+                : "Select a vocabulary set";
+            answerElement.textContent = studyMode === "marked"
+                ? "Mark words in All words mode, then study them here."
+                : "The answer will appear here";
+            progressElement.textContent = "0 / 0";
+            checkButton.disabled = true;
+            nextButton.disabled = true;
+            markButton.disabled = true;
+            setAssessmentVisibility(false);
+            updateMarkedUI();
+            return;
+        }
+
+        wordElement.textContent = keys[index];
+        answerElement.textContent = "?";
+        answerElement.classList.add("answer-hidden");
+        progressElement.textContent = `${index + 1} / ${keys.length}`;
+        currentAnswered = false;
+        checkButton.disabled = false;
+        nextButton.disabled = false;
+        setAssessmentVisibility(false);
+        updateMarkedUI();
+    }
+
+    function updateScore() {
+        const answeredCount = correctCount + wrongCount;
+        const rightPercentage = answeredCount
+            ? ((correctCount / answeredCount) * 100).toFixed(1)
+            : "0";
+
+        document.getElementById("total-words").textContent = keys.length;
+        document.getElementById("correct-count").textContent = correctCount;
+        document.getElementById("wrong-count").textContent = wrongCount;
+        document.getElementById("unanswered-count").textContent = unansweredCount;
+        document.getElementById("right-percentage").textContent = `${rightPercentage}%`;
+    }
+
+    window.loadJSONP = (fetchedData) => {
+        data = fetchedData;
+        allKeys = Object.keys(data);
+        applyStudyMode(studyMode);
+        resetTimer();
+    };
+
+    function loadFile(fileName, selectedButton) {
+        activeFile = fileName;
+        studyMode = "all";
+        document.getElementById("jsonp-script")?.remove();
+        document.querySelectorAll("#file-list button").forEach((button) => {
+            button.classList.toggle("active", button === selectedButton);
+        });
+
+        const script = document.createElement("script");
+        script.src = encodeURI(fileName);
+        script.id = "jsonp-script";
+        script.onerror = () => {
+            fileStatus.textContent = `Could not load ${fileName}.`;
+        };
+        document.body.appendChild(script);
+    }
+
+    function buildVocabularyList() {
+        fileList.replaceChildren();
+
+        vocabularyFiles.forEach((file, fileIndex) => {
+            const listItem = document.createElement("li");
+            const button = document.createElement("button");
+            button.textContent = file.replace(/\.js$/i, "").replaceAll("_", " ");
+            button.title = `Study ${file.replace(/\.js$/i, "")}`;
+            button.addEventListener("click", () => loadFile(file, button));
+            listItem.appendChild(button);
+            fileList.appendChild(listItem);
+
+            if (fileIndex === 0) loadFile(file, button);
+        });
+
+        fileStatus.textContent = `${vocabularyFiles.length} vocabulary sets`;
+    }
+
+    checkButton.addEventListener("click", () => {
+        if (!keys.length) return;
+        answerElement.textContent = data[keys[index]];
+        answerElement.classList.remove("answer-hidden");
+        setAssessmentVisibility(true);
+    });
+
+    markButton.addEventListener("click", () => {
+        const currentWord = keys[index];
+        if (!currentWord || !activeFile) return;
+
+        const markedWords = getMarkedWords();
+        const isMarked = markedWords.includes(currentWord);
+        const updatedMarks = isMarked
+            ? markedWords.filter((word) => word !== currentWord)
+            : [...markedWords, currentWord];
+        saveMarkedWords(updatedMarks);
+
+        if (studyMode === "marked" && isMarked) {
+            keys = keys.filter((word) => word !== currentWord);
+            if (index >= keys.length) index = Math.max(0, keys.length - 1);
+            updateScore();
+            updateDisplay();
+            return;
+        }
+
+        updateMarkedUI();
+    });
+
+    allWordsButton.addEventListener("click", () => {
+        if (studyMode !== "all") applyStudyMode("all");
+    });
+
+    markedWordsButton.addEventListener("click", () => {
+        if (studyMode !== "marked") applyStudyMode("marked");
+    });
+
+    function recordAnswer(isCorrect) {
+        if (currentAnswered || !keys.length) return;
+        currentAnswered = true;
+        if (isCorrect) correctCount++;
+        else wrongCount++;
+        updateScore();
+        rightButton.disabled = true;
+        wrongButton.disabled = true;
+    }
+
+    rightButton.addEventListener("click", () => recordAnswer(true));
+    wrongButton.addEventListener("click", () => recordAnswer(false));
+
+    nextButton.addEventListener("click", () => {
+        if (!keys.length) return;
+
+        if (!currentAnswered) {
+            unansweredCount++;
+            updateScore();
+        }
+
+        if (index >= keys.length - 1) {
+            checkButton.disabled = true;
+            nextButton.disabled = true;
+            assessmentButtons.hidden = true;
+            answerElement.classList.remove("answer-hidden");
+            answerElement.textContent = "Set complete";
+            progressElement.textContent = `${keys.length} / ${keys.length}`;
+            return;
+        }
+
+        index++;
+        rightButton.disabled = false;
+        wrongButton.disabled = false;
+        updateDisplay();
+    });
+
+    function formatTime(seconds) {
+        const hours = String(Math.floor(seconds / 3600)).padStart(2, "0");
+        const minutes = String(Math.floor((seconds % 3600) / 60)).padStart(2, "0");
+        const secs = String(seconds % 60).padStart(2, "0");
+        return `${hours}:${minutes}:${secs}`;
+    }
+
+    function startTimer() {
+        if (isTimerRunning) return;
+        timer = setInterval(() => {
+            secondsElapsed++;
+            document.getElementById("timer").textContent = formatTime(secondsElapsed);
+        }, 1000);
+        isTimerRunning = true;
+    }
+
+    function stopTimer() {
+        clearInterval(timer);
+        isTimerRunning = false;
+    }
+
+    function resetTimer() {
+        stopTimer();
+        secondsElapsed = 0;
+        document.getElementById("timer").textContent = formatTime(secondsElapsed);
+    }
+
+    document.getElementById("start-timer").addEventListener("click", startTimer);
+    document.getElementById("stop-timer").addEventListener("click", stopTimer);
+    document.getElementById("reset-timer").addEventListener("click", resetTimer);
+
+    updateDisplay();
+    updateScore();
+    buildVocabularyList();
+});
