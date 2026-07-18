@@ -36,6 +36,11 @@
                             <button class="timer-button" id="reset-timer" aria-label="Reset timer">Reset</button>
                         </div>
                     </div>
+                    <div class="account-box">
+                        <span id="account-status">Marks saved on this device</span>
+                        <button id="account-button" class="account-button" type="button">Log in</button>
+                        <button id="logout-button" class="account-button secondary" type="button" hidden>Log out</button>
+                    </div>
                 </header>
                 <div class="score-container">
                     <div class="score-box">
@@ -91,6 +96,32 @@
         </div>
     </div>
 
+    <dialog id="auth-dialog" class="auth-dialog">
+        <form id="auth-form" method="dialog">
+            <div class="auth-heading">
+                <div>
+                    <p class="eyebrow">Sync your progress</p>
+                    <h2>Log in or create an account</h2>
+                </div>
+                <button id="auth-close" class="auth-close" type="button" aria-label="Close">&times;</button>
+            </div>
+            <p class="auth-intro">Log in to see the same marked words on every device.</p>
+            <label for="auth-username">Username <span>(optional, only for a new account)</span></label>
+            <input id="auth-username" type="text" autocomplete="username" minlength="3" maxlength="30">
+            <label for="auth-email">Email</label>
+            <input id="auth-email" type="email" autocomplete="email" required>
+            <label for="auth-password">Password</label>
+            <input id="auth-password" type="password" autocomplete="current-password" minlength="6" required>
+            <p id="auth-message" class="auth-message" role="status"></p>
+            <div class="auth-actions">
+                <button id="login-button" class="button check" type="submit">Log in</button>
+                <button id="signup-button" class="button next" type="button">Create account</button>
+            </div>
+        </form>
+    </dialog>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-config.js"></script>
     <script src="script.js" defer></script>
 </body>
 </html>

@@ -27,7 +27,19 @@ document.addEventListener("DOMContentLoaded", () => {
     const allWordsButton = document.getElementById("all-words-button");
     const markedWordsButton = document.getElementById("marked-words-button");
     const markedSummary = document.getElementById("marked-summary");
+    const accountButton = document.getElementById("account-button");
+    const logoutButton = document.getElementById("logout-button");
+    const accountStatus = document.getElementById("account-status");
+    const authDialog = document.getElementById("auth-dialog");
+    const authForm = document.getElementById("auth-form");
+    const authMessage = document.getElementById("auth-message");
     const MARKS_STORAGE_KEY = "germanLearnMarkedWords";
+    const MIGRATED_USERS_KEY = "germanLearnMigratedUsers";
+    const config = window.SUPABASE_CONFIG || {};
+    const supabaseClient = config.url && config.anonKey && window.supabase
+        ? window.supabase.createClient(config.url, config.anonKey)
+        : null;
+    let currentUser = null;
     const vocabularyFiles = [
         "A1 Chapter 01.js",
         "A1 Chapter 02.js",
@@ -88,6 +100,65 @@ document.addEventListener("DOMContentLoaded", () => {
         const allMarks = readAllMarks();
         allMarks[activeFile] = words;
         localStorage.setItem(MARKS_STORAGE_KEY, JSON.stringify(allMarks));
+        syncMarks(allMarks);
+    }
+
+    function mergeMarks(localMarks, remoteMarks) {
+        const merged = { ...remoteMarks };
+        Object.entries(localMarks).forEach(([file, words]) => {
+            merged[file] = [...new Set([...(merged[file] || []), ...(Array.isArray(words) ? words : [])])];
+        });
+        return merged;
+    }
+
+    async function syncMarks(marks = readAllMarks()) {
+        if (!supabaseClient || !currentUser) return;
+        const { error } = await supabaseClient.from("user_marks").upsert({
+            user_id: currentUser.id,
+            marks,
+            updated_at: new Date().toISOString()
+        });
+        accountStatus.textContent = error ? "Could not sync marks" : `Synced as ${currentUser.email}`;
+    }
+
+    async function loadAccountMarks() {
+        const { data: row, error } = await supabaseClient
+            .from("user_marks")
+            .select("marks")
+            .eq("user_id", currentUser.id)
+            .maybeSingle();
+        if (error) {
+            accountStatus.textContent = "Could not load synced marks";
+            return;
+        }
+        const migratedUsers = JSON.parse(localStorage.getItem(MIGRATED_USERS_KEY) || "[]");
+        const marks = migratedUsers.includes(currentUser.id)
+            ? (row?.marks || {})
+            : mergeMarks(readAllMarks(), row?.marks || {});
+        localStorage.setItem(MARKS_STORAGE_KEY, JSON.stringify(marks));
+        await syncMarks(marks);
+        if (!migratedUsers.includes(currentUser.id)) {
+            localStorage.setItem(MIGRATED_USERS_KEY, JSON.stringify([...migratedUsers, currentUser.id]));
+        }
+        applyStudyMode(studyMode);
+    }
+
+    function showUser(user) {
+        currentUser = user;
+        accountButton.hidden = Boolean(user);
+        logoutButton.hidden = !user;
+        accountStatus.textContent = user ? `Synced as ${user.email}` : "Marks saved on this device";
+    }
+
+    async function initializeAuth() {
+        if (!supabaseClient) {
+            accountStatus.textContent = "Cloud sync needs setup";
+            return;
+        }
+        const { data } = await supabaseClient.auth.getSession();
+        showUser(data.session?.user || null);
+        if (currentUser) await loadAccountMarks();
+        supabaseClient.auth.onAuthStateChange((_event, session) => showUser(session?.user || null));
     }
 
     function updateMarkedUI() {
@@ -247,6 +318,72 @@ document.addEventListener("DOMContentLoaded", () => {
         if (studyMode !== "marked") applyStudyMode("marked");
     });
 
+    accountButton.addEventListener("click", () => {
+        authMessage.textContent = supabaseClient
+            ? ""
+            : "Cloud login is not connected yet. Add your Supabase URL and anon key in supabase-config.js.";
+        authDialog.showModal();
+    });
+    document.getElementById("auth-close").addEventListener("click", () => authDialog.close());
+
+    authForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        if (!supabaseClient) {
+            authMessage.textContent = "Login cannot start until Supabase is connected in supabase-config.js.";
+            return;
+        }
+        authMessage.textContent = "Logging in...";
+        const { data, error } = await supabaseClient.auth.signInWithPassword({
+            email: document.getElementById("auth-email").value,
+            password: document.getElementById("auth-password").value
+        });
+        if (error) {
+            authMessage.textContent = error.message;
+            return;
+        }
+        showUser(data.user);
+        await loadAccountMarks();
+        authDialog.close();
+    });
+
+    document.getElementById("signup-button").addEventListener("click", async () => {
+        const usernameInput = document.getElementById("auth-username");
+        if (!authForm.reportValidity()) return;
+        if (!supabaseClient) {
+            authMessage.textContent = "Account creation cannot start until Supabase is connected in supabase-config.js.";
+            return;
+        }
+        authMessage.textContent = "Creating account...";
+        const { data, error } = await supabaseClient.auth.signUp({
+            email: document.getElementById("auth-email").value,
+            password: document.getElementById("auth-password").value,
+            options: {
+                data: usernameInput.value.trim()
+                    ? { username: usernameInput.value.trim() }
+                    : {}
+            }
+        });
+        if (error) {
+            authMessage.textContent = error.message;
+            return;
+        }
+        authMessage.textContent = data.session
+            ? "Account created. Your marks are syncing."
+            : "Account created. Check your email to confirm, then log in.";
+        if (data.session) {
+            showUser(data.user);
+            await loadAccountMarks();
+            authDialog.close();
+        }
+    });
+
+    logoutButton.addEventListener("click", async () => {
+        await supabaseClient.auth.signOut();
+        localStorage.removeItem(MARKS_STORAGE_KEY);
+        showUser(null);
+        applyStudyMode(studyMode);
+    });
+
     function recordAnswer(isCorrect) {
         if (currentAnswered || !keys.length) return;
         currentAnswered = true;
@@ -318,4 +455,5 @@ document.addEventListener("DOMContentLoaded", () => {
     updateDisplay();
     updateScore();
     buildVocabularyList();
+    initializeAuth();
 });

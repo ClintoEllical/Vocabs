@@ -972,3 +972,44 @@ button:focus-visible {
         transition-duration: 0.01ms !important;
     }
 }
+.account-box {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    margin-left: auto;
+    font-size: 0.82rem;
+    color: #64748b;
+}
+
+.account-button, .auth-close {
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    border-radius: 0.6rem;
+    padding: 0.55rem 0.8rem;
+    cursor: pointer;
+}
+
+.account-button.secondary { background: #f8fafc; }
+
+.auth-dialog {
+    width: min(92vw, 430px);
+    border: 0;
+    border-radius: 1rem;
+    padding: 0;
+    box-shadow: 0 24px 70px rgba(15, 23, 42, 0.25);
+}
+
+.auth-dialog::backdrop { background: rgba(15, 23, 42, 0.55); }
+.auth-dialog form { padding: 1.5rem; }
+.auth-heading, .auth-actions { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.auth-heading h2 { margin: 0.2rem 0 1.2rem; }
+.auth-intro { margin: -0.5rem 0 1rem; color: #64748b; }
+.auth-dialog label { display: block; margin: 0.85rem 0 0.3rem; font-weight: 600; }
+.auth-dialog label span { font-size: 0.78rem; font-weight: 400; color: #64748b; }
+.auth-dialog input { width: 100%; box-sizing: border-box; padding: 0.75rem; border: 1px solid #cbd5e1; border-radius: 0.6rem; font: inherit; }
+.auth-message { min-height: 1.4rem; color: #475569; }
+.auth-actions .button { flex: 1; }
+
+@media (max-width: 760px) {
+    .account-box { width: 100%; margin-left: 0; flex-wrap: wrap; }
+}
