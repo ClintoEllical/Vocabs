@@ -1224,7 +1224,14 @@ button:focus-visible {
         display: none;
     }
 
-    .account-box { margin-left: auto; }
+    .account-box {
+        position: fixed;
+        top: 13px;
+        right: 14px;
+        z-index: 110;
+        width: auto;
+        margin: 0;
+    }
 
     .score-panel {
         margin-bottom: 14px;
@@ -1289,6 +1296,5 @@ button:focus-visible {
 
 @media (max-width: 520px) {
     .page-header { flex-wrap: wrap; }
-    .account-box { width: auto; }
     .account-button.login-action { min-height: 40px; padding-inline: 12px; }
 }
