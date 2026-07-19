@@ -9,6 +9,7 @@ document.addEventListener("DOMContentLoaded", () => {
     let wrongCount = 0;
     let unansweredCount = 0;
     let currentAnswered = false;
+    let sessionResults = new Map();
     let timer;
     let secondsElapsed = 0;
     let isTimerRunning = false;
@@ -20,6 +21,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const rightButton = document.getElementById("right-button");
     const wrongButton = document.getElementById("wrong-button");
     const nextButton = document.getElementById("next-button");
+    const previousButton = document.getElementById("previous-button");
     const assessmentButtons = document.getElementById("assessment-buttons");
     const fileList = document.getElementById("file-list");
     const fileStatus = document.getElementById("file-status");
@@ -183,6 +185,7 @@ document.addEventListener("DOMContentLoaded", () => {
         wrongCount = 0;
         unansweredCount = 0;
         currentAnswered = false;
+        sessionResults = new Map();
         rightButton.disabled = false;
         wrongButton.disabled = false;
         updateScore();
@@ -209,6 +212,7 @@ document.addEventListener("DOMContentLoaded", () => {
             progressElement.textContent = "0 / 0";
             checkButton.disabled = true;
             nextButton.disabled = true;
+            previousButton.disabled = true;
             markButton.disabled = true;
             setAssessmentVisibility(false);
             updateMarkedUI();
@@ -219,9 +223,12 @@ document.addEventListener("DOMContentLoaded", () => {
         answerElement.textContent = "?";
         answerElement.classList.add("answer-hidden");
         progressElement.textContent = `${index + 1} / ${keys.length}`;
-        currentAnswered = false;
+        currentAnswered = ["right", "wrong"].includes(sessionResults.get(keys[index]));
         checkButton.disabled = false;
         nextButton.disabled = false;
+        previousButton.disabled = index === 0;
+        rightButton.disabled = currentAnswered;
+        wrongButton.disabled = currentAnswered;
         setAssessmentVisibility(false);
         updateMarkedUI();
     }
@@ -250,8 +257,11 @@ document.addEventListener("DOMContentLoaded", () => {
         activeFile = fileName;
         studyMode = "all";
         document.getElementById("jsonp-script")?.remove();
-        document.querySelectorAll("#file-list button").forEach((button) => {
+        document.querySelectorAll("#file-list .chapter-button").forEach((button) => {
             button.classList.toggle("active", button === selectedButton);
+        });
+        document.querySelectorAll("#file-list details").forEach((group) => {
+            group.classList.toggle("group-has-active", group.contains(selectedButton));
         });
 
         const script = document.createElement("script");
@@ -266,17 +276,54 @@ document.addEventListener("DOMContentLoaded", () => {
     function buildVocabularyList() {
         fileList.replaceChildren();
 
-        vocabularyFiles.forEach((file, fileIndex) => {
-            const listItem = document.createElement("li");
-            const button = document.createElement("button");
-            button.textContent = file.replace(/\.js$/i, "").replaceAll("_", " ");
-            button.title = `Study ${file.replace(/\.js$/i, "")}`;
-            button.addEventListener("click", () => loadFile(file, button));
-            listItem.appendChild(button);
-            fileList.appendChild(listItem);
+        const groups = [
+            { name: "A1", description: "Beginner", matches: (file) => file.startsWith("A1 ") },
+            { name: "A2", description: "Elementary", matches: (file) => file.startsWith("A2 ") },
+            { name: "B1", description: "Intermediate", matches: (file) => file.startsWith("B1 ") },
+            { name: "Articles", description: "Reading practice", matches: (file) => file.startsWith("Article ") }
+        ];
 
-            if (fileIndex === 0) loadFile(file, button);
+        groups.forEach((group, groupIndex) => {
+            const files = vocabularyFiles.filter(group.matches);
+            const groupItem = document.createElement("li");
+            groupItem.className = "vocabulary-group";
+
+            const details = document.createElement("details");
+            details.open = groupIndex === 0;
+            details.addEventListener("toggle", () => {
+                if (!details.open) return;
+                fileList.querySelectorAll("details[open]").forEach((openGroup) => {
+                    if (openGroup !== details) openGroup.open = false;
+                });
+            });
+            const summary = document.createElement("summary");
+            summary.innerHTML = `<span><strong>${group.name}</strong><small>${group.description}</small></span><span class="group-count">${files.length}</span>`;
+            details.appendChild(summary);
+
+            const chapterList = document.createElement("ul");
+            chapterList.className = "chapter-list";
+            files.forEach((file, fileIndex) => {
+                const listItem = document.createElement("li");
+                const button = document.createElement("button");
+                button.className = "chapter-button";
+                const fullName = file.replace(/\.js$/i, "").replaceAll("_", " ");
+                button.textContent = group.name === "Articles"
+                    ? fullName
+                    : fullName.replace(`${group.name} `, "");
+                button.title = `Study ${fullName}`;
+                button.addEventListener("click", () => loadFile(file, button));
+                listItem.appendChild(button);
+                chapterList.appendChild(listItem);
+
+            });
+
+            details.appendChild(chapterList);
+            groupItem.appendChild(details);
+            fileList.appendChild(groupItem);
         });
+
+        const firstButton = fileList.querySelector(".chapter-button");
+        if (firstButton) loadFile(vocabularyFiles[0], firstButton);
 
         fileStatus.textContent = `${vocabularyFiles.length} vocabulary sets`;
     }
@@ -288,7 +335,7 @@ document.addEventListener("DOMContentLoaded", () => {
         setAssessmentVisibility(true);
     });
 
-    markButton.addEventListener("click", () => {
+    function toggleCurrentMark() {
         const currentWord = keys[index];
         if (!currentWord || !activeFile) return;
 
@@ -308,7 +355,9 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         updateMarkedUI();
-    });
+    }
+
+    markButton.addEventListener("click", toggleCurrentMark);
 
     allWordsButton.addEventListener("click", () => {
         if (studyMode !== "all") applyStudyMode("all");
@@ -386,9 +435,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function recordAnswer(isCorrect) {
         if (currentAnswered || !keys.length) return;
+        if (sessionResults.get(keys[index]) === "skipped") unansweredCount--;
         currentAnswered = true;
         if (isCorrect) correctCount++;
         else wrongCount++;
+        sessionResults.set(keys[index], isCorrect ? "right" : "wrong");
         updateScore();
         rightButton.disabled = true;
         wrongButton.disabled = true;
@@ -397,11 +448,12 @@ document.addEventListener("DOMContentLoaded", () => {
     rightButton.addEventListener("click", () => recordAnswer(true));
     wrongButton.addEventListener("click", () => recordAnswer(false));
 
-    nextButton.addEventListener("click", () => {
+    function goToNextWord() {
         if (!keys.length) return;
 
-        if (!currentAnswered) {
+        if (!sessionResults.has(keys[index])) {
             unansweredCount++;
+            sessionResults.set(keys[index], "skipped");
             updateScore();
         }
 
@@ -419,6 +471,41 @@ document.addEventListener("DOMContentLoaded", () => {
         rightButton.disabled = false;
         wrongButton.disabled = false;
         updateDisplay();
+    }
+
+    function goToPreviousWord() {
+        if (!keys.length || index === 0) return;
+        index--;
+        updateDisplay();
+    }
+
+    nextButton.addEventListener("click", goToNextWord);
+    previousButton.addEventListener("click", goToPreviousWord);
+
+    let answerTouchStartX = 0;
+    let activeAnswerPointer = null;
+
+    answerElement.addEventListener("pointerdown", (event) => {
+        if (!keys.length || (event.pointerType === "mouse" && event.button !== 0)) return;
+        activeAnswerPointer = event.pointerId;
+        answerTouchStartX = event.clientX;
+        answerElement.setPointerCapture(event.pointerId);
+        answerElement.textContent = data[keys[index]];
+        answerElement.classList.remove("answer-hidden");
+        setAssessmentVisibility(true);
+    });
+
+    answerElement.addEventListener("pointerup", (event) => {
+        if (event.pointerId !== activeAnswerPointer) return;
+        const distance = event.clientX - answerTouchStartX;
+        activeAnswerPointer = null;
+        if (Math.abs(distance) < 55) return;
+        if (distance > 0) goToNextWord();
+        else toggleCurrentMark();
+    });
+
+    answerElement.addEventListener("pointercancel", () => {
+        activeAnswerPointer = null;
     });
 
     function formatTime(seconds) {
