@@ -753,8 +753,44 @@ button:focus-visible {
     touch-action: pan-y;
     cursor: grab;
     transform-origin: center;
+    animation: none;
     transition: transform 230ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease, box-shadow 180ms ease;
     will-change: transform;
+}
+
+.card-stack {
+    position: relative;
+    isolation: isolate;
+}
+
+.next-card-preview {
+    position: absolute;
+    inset: 8px 12px -8px;
+    z-index: -1;
+    display: grid;
+    place-content: center;
+    gap: 7px;
+    overflow: hidden;
+    border: 1px solid rgba(217, 31, 120, 0.12);
+    border-radius: var(--radius-lg);
+    background: linear-gradient(145deg, #fffaf7, #ffece3);
+    color: var(--ink);
+    text-align: center;
+    box-shadow: 0 15px 35px rgba(111, 33, 71, 0.11);
+    transform: scale(0.975);
+}
+
+.next-card-preview span {
+    color: var(--primary);
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+}
+
+.next-card-preview strong {
+    max-width: min(70vw, 520px);
+    font-size: clamp(20px, 4vw, 30px);
 }
 
 .content.is-dragging {
@@ -1212,6 +1248,8 @@ button:focus-visible {
         z-index: 100;
         box-shadow: 0 10px 30px rgba(30, 16, 25, 0.24);
     }
+
+    .page-header { animation: none; }
 
     .brand {
         padding-bottom: 8px;

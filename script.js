@@ -20,6 +20,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const nextButton = document.getElementById("next-button");
     const previousButton = document.getElementById("previous-button");
     const cardPanel = document.querySelector(".content");
+    const nextWordPreview = document.getElementById("next-word-preview");
     const fileList = document.getElementById("file-list");
     const fileStatus = document.getElementById("file-status");
     const markButton = document.getElementById("mark-button");
@@ -202,6 +203,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 ? "Mark words in All words mode, then study them here."
                 : "The answer will appear here";
             progressElement.textContent = "0 / 0";
+            nextWordPreview.textContent = "Choose a chapter";
             nextButton.disabled = true;
             previousButton.disabled = true;
             markButton.disabled = true;
@@ -213,6 +215,7 @@ document.addEventListener("DOMContentLoaded", () => {
         answerElement.textContent = "?";
         answerElement.classList.add("answer-hidden");
         progressElement.textContent = `${index + 1} / ${keys.length}`;
+        nextWordPreview.textContent = keys[index + 1] || "End of chapter";
         currentAnswered = ["right", "wrong"].includes(sessionResults.get(keys[index]));
         nextButton.disabled = false;
         previousButton.disabled = index === 0;
