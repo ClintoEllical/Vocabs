@@ -17,12 +17,9 @@ document.addEventListener("DOMContentLoaded", () => {
     const wordElement = document.getElementById("display-area-left-key");
     const answerElement = document.getElementById("display-area-left-value");
     const progressElement = document.getElementById("word-progress");
-    const checkButton = document.getElementById("check-button");
-    const rightButton = document.getElementById("right-button");
-    const wrongButton = document.getElementById("wrong-button");
     const nextButton = document.getElementById("next-button");
     const previousButton = document.getElementById("previous-button");
-    const assessmentButtons = document.getElementById("assessment-buttons");
+    const cardPanel = document.querySelector(".content");
     const fileList = document.getElementById("file-list");
     const fileStatus = document.getElementById("file-status");
     const markButton = document.getElementById("mark-button");
@@ -35,6 +32,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const authDialog = document.getElementById("auth-dialog");
     const authForm = document.getElementById("auth-form");
     const authMessage = document.getElementById("auth-message");
+    const scorePanel = document.getElementById("score-panel");
+    const scoreToggle = document.getElementById("score-toggle");
     const MARKS_STORAGE_KEY = "germanLearnMarkedWords";
     const MIGRATED_USERS_KEY = "germanLearnMigratedUsers";
     const config = window.SUPABASE_CONFIG || {};
@@ -78,11 +77,6 @@ document.addEventListener("DOMContentLoaded", () => {
         "Article 103.js",
         "Article 104.js"
     ];
-
-    function setAssessmentVisibility(visible) {
-        assessmentButtons.hidden = !visible;
-        checkButton.hidden = visible;
-    }
 
     function readAllMarks() {
         try {
@@ -186,8 +180,6 @@ document.addEventListener("DOMContentLoaded", () => {
         unansweredCount = 0;
         currentAnswered = false;
         sessionResults = new Map();
-        rightButton.disabled = false;
-        wrongButton.disabled = false;
         updateScore();
     }
 
@@ -210,11 +202,9 @@ document.addEventListener("DOMContentLoaded", () => {
                 ? "Mark words in All words mode, then study them here."
                 : "The answer will appear here";
             progressElement.textContent = "0 / 0";
-            checkButton.disabled = true;
             nextButton.disabled = true;
             previousButton.disabled = true;
             markButton.disabled = true;
-            setAssessmentVisibility(false);
             updateMarkedUI();
             return;
         }
@@ -224,12 +214,9 @@ document.addEventListener("DOMContentLoaded", () => {
         answerElement.classList.add("answer-hidden");
         progressElement.textContent = `${index + 1} / ${keys.length}`;
         currentAnswered = ["right", "wrong"].includes(sessionResults.get(keys[index]));
-        checkButton.disabled = false;
         nextButton.disabled = false;
         previousButton.disabled = index === 0;
-        rightButton.disabled = currentAnswered;
-        wrongButton.disabled = currentAnswered;
-        setAssessmentVisibility(false);
+        resetCardPosition();
         updateMarkedUI();
     }
 
@@ -244,7 +231,13 @@ document.addEventListener("DOMContentLoaded", () => {
         document.getElementById("wrong-count").textContent = wrongCount;
         document.getElementById("unanswered-count").textContent = unansweredCount;
         document.getElementById("right-percentage").textContent = `${rightPercentage}%`;
+        document.getElementById("score-mini").textContent = `${correctCount} correct · ${rightPercentage}%`;
     }
+
+    scoreToggle.addEventListener("click", () => {
+        const isCollapsed = scorePanel.classList.toggle("collapsed");
+        scoreToggle.setAttribute("aria-expanded", String(!isCollapsed));
+    });
 
     window.loadJSONP = (fetchedData) => {
         data = fetchedData;
@@ -283,13 +276,13 @@ document.addEventListener("DOMContentLoaded", () => {
             { name: "Articles", description: "Reading practice", matches: (file) => file.startsWith("Article ") }
         ];
 
-        groups.forEach((group, groupIndex) => {
+        groups.forEach((group) => {
             const files = vocabularyFiles.filter(group.matches);
             const groupItem = document.createElement("li");
             groupItem.className = "vocabulary-group";
 
             const details = document.createElement("details");
-            details.open = groupIndex === 0;
+            details.open = false;
             details.addEventListener("toggle", () => {
                 if (!details.open) return;
                 fileList.querySelectorAll("details[open]").forEach((openGroup) => {
@@ -302,7 +295,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             const chapterList = document.createElement("ul");
             chapterList.className = "chapter-list";
-            files.forEach((file, fileIndex) => {
+            files.forEach((file) => {
                 const listItem = document.createElement("li");
                 const button = document.createElement("button");
                 button.className = "chapter-button";
@@ -327,13 +320,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
         fileStatus.textContent = `${vocabularyFiles.length} vocabulary sets`;
     }
-
-    checkButton.addEventListener("click", () => {
-        if (!keys.length) return;
-        answerElement.textContent = data[keys[index]];
-        answerElement.classList.remove("answer-hidden");
-        setAssessmentVisibility(true);
-    });
 
     function toggleCurrentMark() {
         const currentWord = keys[index];
@@ -441,12 +427,7 @@ document.addEventListener("DOMContentLoaded", () => {
         else wrongCount++;
         sessionResults.set(keys[index], isCorrect ? "right" : "wrong");
         updateScore();
-        rightButton.disabled = true;
-        wrongButton.disabled = true;
     }
-
-    rightButton.addEventListener("click", () => recordAnswer(true));
-    wrongButton.addEventListener("click", () => recordAnswer(false));
 
     function goToNextWord() {
         if (!keys.length) return;
@@ -458,9 +439,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         if (index >= keys.length - 1) {
-            checkButton.disabled = true;
             nextButton.disabled = true;
-            assessmentButtons.hidden = true;
             answerElement.classList.remove("answer-hidden");
             answerElement.textContent = "Set complete";
             progressElement.textContent = `${keys.length} / ${keys.length}`;
@@ -468,8 +447,6 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         index++;
-        rightButton.disabled = false;
-        wrongButton.disabled = false;
         updateDisplay();
     }
 
@@ -482,31 +459,67 @@ document.addEventListener("DOMContentLoaded", () => {
     nextButton.addEventListener("click", goToNextWord);
     previousButton.addEventListener("click", goToPreviousWord);
 
-    let answerTouchStartX = 0;
-    let activeAnswerPointer = null;
+    let swipeStartX = 0;
+    let swipeDistance = 0;
+    let activeCardPointer = null;
+    let swipeStartedOnAnswer = false;
+    let swipeAnimating = false;
 
-    answerElement.addEventListener("pointerdown", (event) => {
-        if (!keys.length || (event.pointerType === "mouse" && event.button !== 0)) return;
-        activeAnswerPointer = event.pointerId;
-        answerTouchStartX = event.clientX;
-        answerElement.setPointerCapture(event.pointerId);
-        answerElement.textContent = data[keys[index]];
-        answerElement.classList.remove("answer-hidden");
-        setAssessmentVisibility(true);
+    function resetCardPosition() {
+        cardPanel.classList.remove("is-dragging", "swipe-correct", "swipe-wrong");
+        cardPanel.style.transform = "";
+        cardPanel.style.opacity = "";
+    }
+
+    cardPanel.addEventListener("pointerdown", (event) => {
+        if (!keys.length || swipeAnimating || event.target.closest("button")) return;
+        if (event.pointerType === "mouse" && event.button !== 0) return;
+        activeCardPointer = event.pointerId;
+        swipeStartX = event.clientX;
+        swipeDistance = 0;
+        swipeStartedOnAnswer = answerElement.contains(event.target);
+        cardPanel.classList.add("is-dragging");
+        cardPanel.setPointerCapture(event.pointerId);
     });
 
-    answerElement.addEventListener("pointerup", (event) => {
-        if (event.pointerId !== activeAnswerPointer) return;
-        const distance = event.clientX - answerTouchStartX;
-        activeAnswerPointer = null;
-        if (Math.abs(distance) < 55) return;
-        if (distance > 0) goToNextWord();
-        else toggleCurrentMark();
+    cardPanel.addEventListener("pointermove", (event) => {
+        if (event.pointerId !== activeCardPointer) return;
+        swipeDistance = event.clientX - swipeStartX;
+        const rotation = Math.max(-4, Math.min(4, swipeDistance / 35));
+        cardPanel.style.transform = `translateX(${swipeDistance}px) rotate(${rotation}deg)`;
+        cardPanel.classList.toggle("swipe-correct", swipeDistance > 25);
+        cardPanel.classList.toggle("swipe-wrong", swipeDistance < -25);
     });
 
-    answerElement.addEventListener("pointercancel", () => {
-        activeAnswerPointer = null;
-    });
+    function finishCardSwipe(event, cancelled = false) {
+        if (event.pointerId !== activeCardPointer) return;
+        activeCardPointer = null;
+        cardPanel.classList.remove("is-dragging");
+
+        if (!cancelled && Math.abs(swipeDistance) >= Math.min(90, cardPanel.offsetWidth * 0.2)) {
+            const isCorrect = swipeDistance > 0;
+            swipeAnimating = true;
+            cardPanel.classList.add(isCorrect ? "swipe-correct" : "swipe-wrong");
+            cardPanel.style.transform = `translateX(${isCorrect ? 110 : -110}vw) rotate(${isCorrect ? 8 : -8}deg)`;
+            cardPanel.style.opacity = "0";
+            recordAnswer(isCorrect);
+            window.setTimeout(() => {
+                resetCardPosition();
+                goToNextWord();
+                swipeAnimating = false;
+            }, 230);
+            return;
+        }
+
+        if (!cancelled && Math.abs(swipeDistance) < 12 && swipeStartedOnAnswer) {
+            answerElement.textContent = data[keys[index]];
+            answerElement.classList.remove("answer-hidden");
+        }
+        resetCardPosition();
+    }
+
+    cardPanel.addEventListener("pointerup", (event) => finishCardSwipe(event));
+    cardPanel.addEventListener("pointercancel", (event) => finishCardSwipe(event, true));
 
     function formatTime(seconds) {
         const hours = String(Math.floor(seconds / 3600)).padStart(2, "0");

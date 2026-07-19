@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>GermanLearn</title>
-    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="styles.css?v=5">
 </head>
 <body>
     <div class="wrapper">
@@ -37,11 +37,17 @@
                         </div>
                     </div>
                     <div class="account-box">
-                        <span id="account-status">Marks saved on this device</span>
-                        <button id="account-button" class="account-button" type="button">Log in</button>
+                        <span id="account-status" class="visually-hidden" aria-live="polite"></span>
+                        <button id="account-button" class="account-button login-action" type="button"><span aria-hidden="true">↗</span> Log in</button>
                         <button id="logout-button" class="account-button secondary" type="button" hidden>Log out</button>
                     </div>
                 </header>
+                <section id="score-panel" class="score-panel collapsed" aria-label="Session evaluation">
+                    <button id="score-toggle" class="score-toggle" type="button" aria-expanded="false" aria-controls="score-content">
+                        <span><strong>Session evaluation</strong><small id="score-mini">0 correct · 0%</small></span>
+                        <span class="score-chevron" aria-hidden="true">›</span>
+                    </button>
+                    <div id="score-content" class="score-content">
                 <div class="score-container">
                     <div class="score-box">
                         <div class="score-label">Words</div>
@@ -64,6 +70,8 @@
                         <div class="percentage" id="right-percentage">0%</div>
                     </div>
                 </div>
+                    </div>
+                </section>
                 <div class="study-filter" aria-label="Choose vocabulary mode">
                     <div>
                         <span class="filter-title">Study words</span>
@@ -85,15 +93,10 @@
                     <div id="display-area-left-value" class="key-value-pair answer-card">The answer will appear here</div>
                 </div>
                 <div class="button-container">
-                    <button class="button previous" id="previous-button" disabled>Previous</button>
-                    <button class="button check" id="check-button">Check answer</button>
-                    <div id="assessment-buttons" class="assessment-buttons" hidden>
-                        <button class="button right" id="right-button">Right</button>
-                        <button class="button wrong" id="wrong-button">Wrong</button>
-                    </div>
+                    <button class="button previous" id="previous-button" disabled>Back</button>
                     <button class="button next" id="next-button">Next</button>
                 </div>
-                <p class="gesture-hint">Touch or drag the answer to reveal it · Right for next · Left to mark</p>
+                <p class="gesture-hint">Tap the answer to reveal it · Swipe right: correct · Swipe left: wrong</p>
             </div>
         </div>
     </div>
@@ -124,6 +127,6 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabase-config.js"></script>
-    <script src="script.js" defer></script>
+    <script src="script.js?v=5" defer></script>
 </body>
 </html>
