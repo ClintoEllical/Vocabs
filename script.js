@@ -21,6 +21,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const previousButton = document.getElementById("previous-button");
     const cardPanel = document.querySelector(".content");
     const nextWordPreview = document.getElementById("next-word-preview");
+    const nextProgressPreview = document.getElementById("next-progress-preview");
     const fileList = document.getElementById("file-list");
     const fileStatus = document.getElementById("file-status");
     const markButton = document.getElementById("mark-button");
@@ -204,6 +205,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 : "The answer will appear here";
             progressElement.textContent = "0 / 0";
             nextWordPreview.textContent = "Choose a chapter";
+            nextProgressPreview.textContent = "0 / 0";
             nextButton.disabled = true;
             previousButton.disabled = true;
             markButton.disabled = true;
@@ -216,10 +218,13 @@ document.addEventListener("DOMContentLoaded", () => {
         answerElement.classList.add("answer-hidden");
         progressElement.textContent = `${index + 1} / ${keys.length}`;
         nextWordPreview.textContent = keys[index + 1] || "End of chapter";
+        nextProgressPreview.textContent = index + 1 < keys.length
+            ? `${index + 2} / ${keys.length}`
+            : `${keys.length} / ${keys.length}`;
         currentAnswered = ["right", "wrong"].includes(sessionResults.get(keys[index]));
         nextButton.disabled = false;
         previousButton.disabled = index === 0;
-        resetCardPosition();
+        resetCardPosition(swipeAnimating);
         updateMarkedUI();
     }
 
@@ -468,10 +473,17 @@ document.addEventListener("DOMContentLoaded", () => {
     let swipeStartedOnAnswer = false;
     let swipeAnimating = false;
 
-    function resetCardPosition() {
+    function resetCardPosition(instant = false) {
+        cardPanel.classList.toggle("no-card-transition", instant);
         cardPanel.classList.remove("is-dragging", "swipe-correct", "swipe-wrong");
         cardPanel.style.transform = "";
         cardPanel.style.opacity = "";
+        if (instant) {
+            void cardPanel.offsetWidth;
+            window.requestAnimationFrame(() => {
+                cardPanel.classList.remove("no-card-transition");
+            });
+        }
     }
 
     cardPanel.addEventListener("pointerdown", (event) => {
@@ -507,7 +519,6 @@ document.addEventListener("DOMContentLoaded", () => {
             cardPanel.style.opacity = "0";
             recordAnswer(isCorrect);
             window.setTimeout(() => {
-                resetCardPosition();
                 goToNextWord();
                 swipeAnimating = false;
             }, 230);

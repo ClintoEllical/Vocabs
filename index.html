@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>GermanLearn</title>
-    <link rel="stylesheet" href="styles.css?v=7">
+    <link rel="stylesheet" href="styles.css?v=9">
 </head>
 <body>
     <div class="wrapper">
@@ -14,6 +14,11 @@
                 <div>
                     <h2>German Learn</h2>
                     <p>Build your vocabulary</p>
+                </div>
+                <div class="account-box">
+                    <span id="account-status" class="visually-hidden" aria-live="polite"></span>
+                    <button id="account-button" class="account-button login-action" type="button"><span aria-hidden="true">↗</span> Log in</button>
+                    <button id="logout-button" class="account-button secondary" type="button" hidden>Log out</button>
                 </div>
             </div>
             <h3 class="section-title">Vocabulary sets</h3>
@@ -35,11 +40,6 @@
                             <button class="timer-button" id="stop-timer" aria-label="Pause timer">Pause</button>
                             <button class="timer-button" id="reset-timer" aria-label="Reset timer">Reset</button>
                         </div>
-                    </div>
-                    <div class="account-box">
-                        <span id="account-status" class="visually-hidden" aria-live="polite"></span>
-                        <button id="account-button" class="account-button login-action" type="button"><span aria-hidden="true">↗</span> Log in</button>
-                        <button id="logout-button" class="account-button secondary" type="button" hidden>Log out</button>
                     </div>
                 </header>
                 <section id="score-panel" class="score-panel collapsed" aria-label="Session evaluation">
@@ -84,8 +84,12 @@
                 </div>
                 <div class="card-stack">
                     <div class="next-card-preview" aria-hidden="true">
-                        <span>Up next</span>
-                        <strong id="next-word-preview">Next word</strong>
+                        <div id="next-progress-preview" class="word-progress">2 / 2</div>
+                        <div class="preview-mark">☆</div>
+                        <div class="card-label">Word</div>
+                        <div id="next-word-preview" class="key-value-pair word-card">Next word</div>
+                        <div class="card-label answer-label">Meaning</div>
+                        <div class="key-value-pair answer-card answer-hidden">?</div>
                     </div>
                 <div class="content">
                     <div id="word-progress" class="word-progress">0 / 0</div>
@@ -133,6 +137,6 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabase-config.js"></script>
-    <script src="script.js?v=7" defer></script>
+    <script src="script.js?v=9" defer></script>
 </body>
 </html>

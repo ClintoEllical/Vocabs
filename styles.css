@@ -767,35 +767,40 @@ button:focus-visible {
     position: absolute;
     inset: 8px 12px -8px;
     z-index: -1;
-    display: grid;
-    place-content: center;
-    gap: 7px;
+    display: block;
+    padding: 65px 30px 30px;
     overflow: hidden;
     border: 1px solid rgba(217, 31, 120, 0.12);
     border-radius: var(--radius-lg);
     background: linear-gradient(145deg, #fffaf7, #ffece3);
     color: var(--ink);
-    text-align: center;
+    text-align: left;
     box-shadow: 0 15px 35px rgba(111, 33, 71, 0.11);
     transform: scale(0.975);
 }
 
-.next-card-preview span {
+.preview-mark {
+    position: absolute;
+    top: 12px;
+    left: 14px;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border: 1px solid rgba(217, 31, 120, 0.14);
+    border-radius: 10px;
+    background: #fff;
     color: var(--primary);
-    font-size: 10px;
-    font-weight: 900;
-    letter-spacing: 0.13em;
-    text-transform: uppercase;
-}
-
-.next-card-preview strong {
-    max-width: min(70vw, 520px);
-    font-size: clamp(20px, 4vw, 30px);
+    font-size: 20px;
 }
 
 .content.is-dragging {
     cursor: grabbing;
     transition: none;
+}
+
+.content.no-card-transition {
+    transition: none !important;
 }
 
 .content.swipe-correct { box-shadow: 0 20px 55px rgba(36, 168, 122, 0.28); }
@@ -1238,6 +1243,16 @@ button:focus-visible {
     background: rgba(255, 255, 255, 0.18);
 }
 
+.brand {
+    flex-wrap: wrap;
+}
+
+.brand .account-box {
+    width: 100%;
+    justify-content: flex-end;
+    margin: 8px 0 0;
+}
+
 .score-toggle { display: none; }
 .score-content { display: contents; }
 
@@ -1251,7 +1266,10 @@ button:focus-visible {
 
     .page-header { animation: none; }
 
+    .next-card-preview { padding: 60px 14px 17px; }
+
     .brand {
+        flex-wrap: nowrap;
         padding-bottom: 8px;
         border-bottom-color: rgba(255, 255, 255, 0.07);
     }
@@ -1263,12 +1281,9 @@ button:focus-visible {
     }
 
     .account-box {
-        position: fixed;
-        top: 13px;
-        right: 14px;
-        z-index: 110;
+        position: static;
         width: auto;
-        margin: 0;
+        margin: 0 0 0 auto;
     }
 
     .score-panel {
